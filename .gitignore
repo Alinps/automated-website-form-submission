@@ -1,0 +1,33 @@
+# Virtual environment
+venv/
+.venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Pytest
+.pytest_cache/
+
+# Environment variables
+.env
+
+# Logs
+logs/
+*.log
+
+# Screenshots
+screenshots/*
+
+# Reports containing registration data
+reports/*
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+
+
+.github/
