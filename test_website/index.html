@@ -1,0 +1,265 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Employee Registration</title>
+
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+    <main class="container">
+
+        <header class="header">
+            <h1>Employee Registration</h1>
+            <p>Complete the form to register as an employee.</p>
+        </header>
+
+        <form id="registrationForm">
+
+            <div class="form-group">
+                <label for="registration_id">
+                    Registration ID
+                </label>
+
+                <input
+                    type="text"
+                    id="registration_id"
+                    name="registration_id"
+                    placeholder="Enter registration ID"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="full_name">
+                    Full Name
+                </label>
+
+                <input
+                    type="text"
+                    id="full_name"
+                    name="full_name"
+                    placeholder="Enter full name"
+                    required
+                    minlength="3"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="email">
+                    Email Address
+                </label>
+
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    placeholder="Enter email address"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="phone">
+                    Phone Number
+                </label>
+
+                <input
+                    type="tel"
+                    id="phone"
+                    name="phone"
+                    placeholder="Enter phone number"
+                    required
+                    pattern="[0-9]{10}"
+                    title="Enter a 10-digit phone number"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="dob">
+                    Date of Birth
+                </label>
+
+                <input
+                    type="date"
+                    id="dob"
+                    name="dob"
+                    required
+                >
+            </div>
+
+            <fieldset class="form-group">
+
+                <legend>Gender</legend>
+
+                <label class="inline-option">
+                    <input
+                        type="radio"
+                        name="gender"
+                        value="Male"
+                        required
+                    >
+                    Male
+                </label>
+
+                <label class="inline-option">
+                    <input
+                        type="radio"
+                        name="gender"
+                        value="Female"
+                    >
+                    Female
+                </label>
+
+                <label class="inline-option">
+                    <input
+                        type="radio"
+                        name="gender"
+                        value="Other"
+                    >
+                    Other
+                </label>
+
+            </fieldset>
+
+            <div class="form-group">
+
+                <label for="country">
+                    Country
+                </label>
+
+                <select
+                    id="country"
+                    name="country"
+                    required
+                >
+                    <option value="">Select country</option>
+                    <option value="India">India</option>
+                    <option value="Germany">Germany</option>
+                    <option value="United States">United States</option>
+                    <option value="United Kingdom">United Kingdom</option>
+                    <option value="Canada">Canada</option>
+                </select>
+
+            </div>
+
+            <fieldset class="form-group">
+
+                <legend>Technical Skills</legend>
+
+                <label class="inline-option">
+                    <input
+                        type="checkbox"
+                        name="skills"
+                        value="Python"
+                    >
+                    Python
+                </label>
+
+                <label class="inline-option">
+                    <input
+                        type="checkbox"
+                        name="skills"
+                        value="Java"
+                    >
+                    Java
+                </label>
+
+                <label class="inline-option">
+                    <input
+                        type="checkbox"
+                        name="skills"
+                        value="JavaScript"
+                    >
+                    JavaScript
+                </label>
+
+                <label class="inline-option">
+                    <input
+                        type="checkbox"
+                        name="skills"
+                        value="SQL"
+                    >
+                    SQL
+                </label>
+
+            </fieldset>
+
+            <div class="form-group">
+
+                <label for="address">
+                    Address
+                </label>
+
+                <textarea
+                    id="address"
+                    name="address"
+                    rows="4"
+                    placeholder="Enter your address"
+                    required
+                ></textarea>
+
+            </div>
+
+            <div class="form-group">
+
+                <label for="resume">
+                    Upload Resume (PDF)
+                </label>
+
+                <input
+                    type="file"
+                    id="resume"
+                    name="resume"
+                    accept=".pdf,application/pdf"
+                    required
+                >
+
+            </div>
+
+            <div class="form-group">
+
+                <label class="inline-option">
+
+                    <input
+                        type="checkbox"
+                        id="terms"
+                        name="terms"
+                        required
+                    >
+
+                    I agree to the terms and conditions.
+
+                </label>
+
+            </div>
+
+            <button type="submit" id="submitBtn">
+                Register
+            </button>
+
+        </form>
+
+        <section
+            id="successMessage"
+            class="success-message"
+            role="status"
+            aria-live="polite"
+            hidden
+        >
+            <h2>Registration Successful!</h2>
+
+            <p id="confirmationText"></p>
+        </section>
+
+    </main>
+
+    <script src="script.js"></script>
+
+</body>
+</html>
