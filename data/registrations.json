@@ -1,0 +1,28 @@
+[
+    {
+        "registration_id": "REG001",
+        "full_name": "John Smith",
+        "email": "john@example.com",
+        "phone": "9876543210",
+        "dob": "1998-05-15",
+        "gender": "Male",
+        "country": "India",
+        "skills": ["Python", "JavaScript"],
+        "address": "Kochi, Kerala",
+        "resume": "documents/sample.pdf",
+        "terms": true
+    },
+    {
+        "registration_id": "REG002",
+        "full_name": "Alice Brown",
+        "email": "alice@example.com",
+        "phone": "9876543211",
+        "dob": "1997-08-20",
+        "gender": "Female",
+        "country": "Germany",
+        "skills": ["Java", "SQL"],
+        "address": "Berlin, Germany",
+        "resume": "documents/sample.pdf",
+        "terms": true
+    }
+]
