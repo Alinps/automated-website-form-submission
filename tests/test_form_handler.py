@@ -9,6 +9,15 @@ import pytest
 from src.automation.browser_manager import BrowserManager
 from src.automation.form_handler import FormHandler
 
+from pathlib import Path
+
+import pytest
+
+from src.automation.form_handler import (
+    FormHandler,
+    FormInteractionError,
+)
+
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 WEBSITE_DIR = PROJECT_ROOT / "test_website"
@@ -87,6 +96,15 @@ def valid_registration():
         "skills": ["Python", "JavaScript"],
         "terms": True,
     }
+
+
+
+@pytest.fixture
+def sample_pdf(tmp_path: Path) -> Path:
+    """Create a temporary PDF file for upload tests."""
+    pdf_file = tmp_path / "resume.pdf"
+    pdf_file.write_bytes(b"%PDF-1.4\nTest PDF content")
+    return pdf_file
 
 
 def test_fill_text_fields_successfully(registration_page,valid_registration,):
@@ -379,3 +397,164 @@ def test_accept_terms_is_idempotent(registration_page):
         "I agree to the terms and conditions.",
         exact=True,
     ).is_checked()
+
+
+#===============================
+#file upload 
+#===============================
+def test_upload_resume_successfully(registration_page, sample_pdf):
+    """Verify that a valid PDF can be uploaded."""
+    handler = FormHandler(registration_page)
+
+    handler.upload_resume(str(sample_pdf))
+
+    selected_file = registration_page.locator("#resume").input_value()
+
+    assert selected_file.replace("\\", "/").endswith("resume.pdf")
+
+
+def test_upload_resume_accepts_path_object(registration_page, sample_pdf):
+    """Verify that upload accepts pathlib.Path."""
+    handler = FormHandler(registration_page)
+
+    handler.upload_resume(sample_pdf)
+
+    selected_file = registration_page.locator("#resume").input_value()
+
+    assert selected_file.replace("\\", "/").endswith("resume.pdf")
+
+
+def test_upload_resume_accepts_uppercase_pdf_extension(
+    registration_page,
+    tmp_path,
+):
+    """Verify that uppercase PDF extensions are accepted."""
+    pdf_file = tmp_path / "resume.PDF"
+    pdf_file.write_bytes(b"%PDF-1.4\nTest PDF content")
+
+    handler = FormHandler(registration_page)
+
+    handler.upload_resume(pdf_file)
+
+    selected_file = registration_page.locator("#resume").input_value()
+
+    assert selected_file.replace("\\", "/").endswith("resume.PDF")
+
+
+    #==================================
+    # relative path test
+    #==================================
+
+    def test_upload_resume_accepts_relative_path(
+    registration_page,
+    sample_pdf,
+    monkeypatch,
+    ):
+        """Verify that project-relative paths are accepted."""
+        from src.automation import form_handler
+
+        monkeypatch.setattr(
+            form_handler,
+            "resolve_document_path",
+            lambda path: sample_pdf,
+        )
+
+        handler = FormHandler(registration_page)
+
+        handler.upload_resume("documents/resume.pdf")
+
+        selected_file = registration_page.locator("#resume").input_value()
+
+        assert selected_file.replace("\\", "/").endswith("resume.pdf")
+
+#=================================
+# validation failure test
+#=================================
+def test_upload_resume_rejects_missing_file(
+    registration_page,
+    tmp_path,
+):
+    """Verify that missing files are rejected."""
+    missing_file = tmp_path / "missing.pdf"
+
+    handler = FormHandler(registration_page)
+
+    with pytest.raises(ValueError, match="does not exist"):
+        handler.upload_resume(missing_file)
+
+
+def test_upload_resume_rejects_directory(
+    registration_page,
+    tmp_path,
+):
+    """Verify that directories cannot be uploaded."""
+    directory = tmp_path / "documents"
+    directory.mkdir()
+
+    handler = FormHandler(registration_page)
+
+    with pytest.raises(ValueError, match="does not exist"):
+        handler.upload_resume(directory)
+
+
+def test_upload_resume_rejects_non_pdf_file(
+    registration_page,
+    tmp_path,
+):
+    """Verify that non-PDF files are rejected."""
+    text_file = tmp_path / "resume.txt"
+    text_file.write_text("Test document")
+
+    handler = FormHandler(registration_page)
+
+    with pytest.raises(ValueError, match="must be a PDF"):
+        handler.upload_resume(text_file)
+
+
+def test_upload_resume_rejects_empty_path(registration_page):
+    """Verify that empty paths are rejected."""
+    handler = FormHandler(registration_page)
+
+    with pytest.raises(ValueError, match="cannot be empty"):
+        handler.upload_resume("")
+
+
+@pytest.mark.parametrize(
+    "invalid_path",
+    [
+        None,
+        123,
+        [],
+        {},
+    ],
+)
+def test_upload_resume_rejects_invalid_path_types(
+    registration_page,
+    invalid_path,
+):
+    """Verify that unsupported path types are rejected."""
+    handler = FormHandler(registration_page)
+
+    with pytest.raises(ValueError, match="string or Path"):
+        handler.upload_resume(invalid_path)
+
+
+#===============================================
+# Missing file input
+#===============================================
+def test_upload_resume_raises_error_when_input_missing(
+    registration_page,
+    sample_pdf,
+):
+    """Verify error handling when the resume input is missing."""
+    registration_page.locator("#resume").evaluate(
+        "(element) => element.remove()"
+    )
+
+    handler = FormHandler(registration_page)
+
+    with pytest.raises(
+        FormInteractionError,
+        match="Unable to upload the resume",
+    ):
+        handler.upload_resume(sample_pdf)

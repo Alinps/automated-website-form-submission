@@ -38,8 +38,7 @@ REQUIRED_FIELDS = {
     "terms",
 }
 
-
-def resolve_document_path(document_path: str) -> Path:
+def resolve_document_path(document_path: str | Path) -> Path:
     """Resolve a document path relative to the project root."""
     path = Path(document_path)
 

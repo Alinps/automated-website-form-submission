@@ -4,6 +4,10 @@ from typing import Any
 
 from playwright.sync_api import Error as PlaywrightError, Page
 
+from pathlib import Path
+
+from src.utils.validators import resolve_document_path
+
 
 class FormInteractionError(Exception):
     """Raised when an interaction with the registration form fails."""
@@ -219,11 +223,62 @@ class FormHandler:
 
 
 
-def fill_registration_form(self, registration: Mapping[str, Any],) -> None:
-    """Fill all supported registration form fields."""
+    def fill_registration_form(self, registration: Mapping[str, Any],) -> None:
+        """Fill all supported registration form fields."""
 
-    self.fill_text_fields(registration)
-    self.select_gender(registration["gender"])
-    self.select_country(registration["country"])
-    self.select_skills(registration["skills"])
-    self.accept_terms()
+        self.fill_text_fields(registration)
+        self.select_gender(registration["gender"])
+        self.select_country(registration["country"])
+        self.select_skills(registration["skills"])
+        self.accept_terms()
+        self.upload_resume(registration["resume"])
+
+
+    def upload_resume(self, document_path: str | Path) -> None:
+        """
+        Upload a PDF resume through the registration form.
+
+        Args:
+            document_path: Absolute or project-relative PDF path.
+
+        Raises:
+            ValueError: If the path is invalid or the file is not a PDF.
+            FormInteractionError: If the browser upload fails.
+        """
+        if not isinstance(document_path, (str, Path)):
+            raise ValueError("Resume path must be a string or Path object.")
+
+        if isinstance(document_path, str) and not document_path.strip():
+            raise ValueError("Resume path cannot be empty.")
+
+        try:
+            resolved_path = resolve_document_path(document_path)
+
+            if not resolved_path.is_file():
+                raise ValueError(
+                    f"Resume file does not exist or is not a file: {resolved_path}"
+                )
+
+            if resolved_path.suffix.lower() != ".pdf":
+                raise ValueError("Resume must be a PDF file.")
+
+        except (OSError, RuntimeError) as exc:
+            raise ValueError(f"Invalid resume file path: {document_path}") from exc
+
+        try:
+            resume_locator = self.page.locator("#resume")
+
+            resume_locator.set_input_files(str(resolved_path))
+
+            selected_value = resume_locator.input_value()
+            selected_filename = selected_value.replace("\\", "/").rsplit("/", 1)[-1]
+
+            if selected_filename != resolved_path.name:
+                raise FormInteractionError(
+                    "Resume upload could not be verified."
+                )
+
+        except PlaywrightError as exc:
+            raise FormInteractionError(
+                "Unable to upload the resume."
+            ) from exc
