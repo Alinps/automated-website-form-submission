@@ -84,6 +84,8 @@ def valid_registration():
         "address": "Kochi Kerala",
         "gender": "Male",
         "country": "India",
+        "skills": ["Python", "JavaScript"],
+        "terms": True,
     }
 
 
@@ -244,3 +246,136 @@ def test_select_country_rejects_unsupported_values(
 
     with pytest.raises(ValueError, match="Unsupported country"):
         handler.select_country(country)
+
+#=====================================
+# Select multiple skills
+#=====================================
+
+@pytest.mark.parametrize(
+    "skills",
+    [
+        ["Python"],
+        ["Java", "SQL"],
+        ["Python", "JavaScript", "SQL"],
+        ["Python", "Java", "JavaScript", "SQL"],
+        [],
+    ],
+)
+def test_select_skills_successfully(registration_page, skills):
+    handler = FormHandler(registration_page)
+
+    handler.select_skills(skills)
+
+    for skill in handler.SUPPORTED_SKILLS:
+        assert (
+            registration_page.get_by_label(
+                skill,
+                exact=True,
+            ).is_checked()
+            == (skill in skills)
+        )
+
+
+#======================================
+# reject unsupported skill
+#======================================
+
+@pytest.mark.parametrize(
+    "skills",
+    [
+        ["Python", "Go"],
+        ["C++"],
+        ["python"],
+        ["Unknown"],
+    ],
+)
+def test_select_skills_rejects_unsupported_values(
+    registration_page,
+    skills,
+):
+    handler = FormHandler(registration_page)
+
+    with pytest.raises(ValueError, match="Unsupported skills"):
+        handler.select_skills(skills)
+
+
+#==========================================
+# reject invalid input types
+#==========================================
+
+@pytest.mark.parametrize(
+    "skills",
+    [
+        "Python",
+        None,
+        123,
+        {"Python"},
+    ],
+)
+def test_select_skills_rejects_invalid_input_types(
+    registration_page,
+    skills,
+):
+    handler = FormHandler(registration_page)
+
+    with pytest.raises(ValueError):
+        handler.select_skills(skills)
+
+#=================================
+# reject empty skill values
+#=================================
+
+@pytest.mark.parametrize(
+    "skills",
+    [
+        [""],
+        ["Python", ""],
+        ["   "],
+    ],
+)
+def test_select_skills_rejects_empty_values(
+    registration_page,
+    skills,
+):
+    handler = FormHandler(registration_page)
+
+    with pytest.raises(ValueError, match="non-empty string"):
+        handler.select_skills(skills)
+
+
+#======================================
+# synchronize previous selections
+#======================================
+
+def test_select_skills_updates_existing_selections(
+    registration_page,
+):
+    handler = FormHandler(registration_page)
+
+    handler.select_skills(["Python", "Java"])
+
+    handler.select_skills(["JavaScript", "SQL"])
+
+    for skill in handler.SUPPORTED_SKILLS:
+        assert (
+            registration_page.get_by_label(
+                skill,
+                exact=True,
+            ).is_checked()
+            == (skill in ["JavaScript", "SQL"])
+        )
+
+
+#===========================================
+# accept terms repeatedly
+#===========================================
+def test_accept_terms_is_idempotent(registration_page):
+    handler = FormHandler(registration_page)
+
+    handler.accept_terms()
+    handler.accept_terms()
+
+    assert registration_page.get_by_label(
+        "I agree to the terms and conditions.",
+        exact=True,
+    ).is_checked()

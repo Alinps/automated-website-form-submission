@@ -1,5 +1,5 @@
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from playwright.sync_api import Error as PlaywrightError, Page
@@ -29,6 +29,13 @@ class FormHandler:
         "United States",
         "United Kingdom",
         "Canada",
+    }
+
+    SUPPORTED_SKILLS = {
+        "Python",
+        "Java",
+        "JavaScript",
+        "SQL",
     }
 
     def __init__(self, page: Page) -> None:
@@ -119,4 +126,94 @@ class FormHandler:
 
         except PlaywrightError as exc:
             raise FormInteractionError(f"Unable to select country: {country}") from exc
+
+    
+
+    def select_skills(self, skills: Sequence[str]) -> None:
+        """ 
+        Select the requested technical skills.
+
+        Existing selections are synchronized with the supplied list.
+
+        Args:
+            skills: A sequence of supported technical skills.
+
+        Raises:
+            ValueError: If skills contain unsupported or invalid values.
+            FormInteractionError: If browser interaction fails.
+        """
+        if isinstance(skills, (str, bytes)) or not isinstance(
+            skills, Sequence
+        ):
+            raise ValueError(
+                "Skills must be provided as a sequence of strings."
+            )
+
+        if any(
+            not isinstance(skill, str) or not skill.strip()
+            for skill in skills
+        ):
+            raise ValueError(
+                "Every skill must be a non-empty string."
+            )
+
+        requested_skills = set(skills)
+
+        unsupported_skills = requested_skills - self.SUPPORTED_SKILLS
+
+        if unsupported_skills:
+            raise ValueError(
+                "Unsupported skills: "
+                + ", ".join(sorted(unsupported_skills))
+            )
+
+        try:
+            for skill in self.SUPPORTED_SKILLS:
+                locator = self.page.get_by_label(
+                    skill,
+                    exact=True,
+                )
+
+                if skill in requested_skills:
+                    locator.check()
+                else:
+                    locator.uncheck()
+
+                if locator.is_checked() != (
+                    skill in requested_skills
+                ):
+                    raise FormInteractionError(
+                        f"Unable to verify skill selection: {skill}"
+                    )
+
+        except PlaywrightError as exc:
+            raise FormInteractionError(
+                "Unable to update technical skill selections."
+            ) from exc
+
+    def accept_terms(self) -> None:
+        """
+        Accept and verify the terms and conditions checkbox.
+
+        Raises:
+            FormInteractionError: If the checkbox cannot be selected.
+        """
+        try:
+            terms_locator = self.page.get_by_label(
+                "I agree to the terms and conditions.",
+                exact=True,
+            )
+
+            terms_locator.check()
+
+            if not terms_locator.is_checked():
+                raise FormInteractionError(
+                    "Terms acceptance could not be verified."
+                )
+
+        except PlaywrightError as exc:
+            raise FormInteractionError(
+                "Unable to accept the terms and conditions."
+            ) from exc
+
 
