@@ -217,3 +217,13 @@ class FormHandler:
             ) from exc
 
 
+
+
+def fill_registration_form(self, registration: Mapping[str, Any],) -> None:
+    """Fill all supported registration form fields."""
+
+    self.fill_text_fields(registration)
+    self.select_gender(registration["gender"])
+    self.select_country(registration["country"])
+    self.select_skills(registration["skills"])
+    self.accept_terms()
