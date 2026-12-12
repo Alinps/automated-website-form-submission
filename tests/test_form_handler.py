@@ -558,3 +558,87 @@ def test_upload_resume_raises_error_when_input_missing(
         match="Unable to upload the resume",
     ):
         handler.upload_resume(sample_pdf)
+
+#=============================================
+# complete registration form
+#=============================================
+def test_fill_registration_form_with_resume(
+    registration_page,
+    valid_registration,
+    sample_pdf,
+):
+    """Verify complete form filling, including resume upload."""
+
+    registration = valid_registration.copy()
+    registration["gender"] = "Male"
+    registration["country"] = "India"
+    registration["skills"] = ["Python", "JavaScript"]
+    registration["terms"] = True
+    registration["resume"] = str(sample_pdf)
+
+    handler = FormHandler(registration_page)
+
+    handler.fill_registration_form(registration)
+
+    # Verify text fields.
+    for field_name, label in handler.TEXT_FIELD_LABELS.items():
+        assert (
+            registration_page.get_by_label(label, exact=True).input_value()
+            == registration[field_name]
+        )
+
+    # Verify gender.
+    assert registration_page.get_by_label(
+        "Male",
+        exact=True,
+    ).is_checked()
+
+    # Verify country.
+    assert registration_page.get_by_label(
+        "Country",
+        exact=True,
+    ).input_value() == "India"
+
+    # Verify skills.
+    for skill in handler.SUPPORTED_SKILLS:
+        assert registration_page.get_by_label(
+            skill,
+            exact=True,
+        ).is_checked() == (skill in registration["skills"])
+
+    # Verify terms.
+    assert registration_page.get_by_label(
+        "I agree to the terms and conditions.",
+        exact=True,
+    ).is_checked()
+
+    # Verify resume upload.
+    selected_file = registration_page.locator("#resume").input_value()
+
+    assert selected_file.replace("\\", "/").endswith(sample_pdf.name)
+
+#=================================================
+# Invalid resume prevents successful completion
+#=================================================
+
+def test_fill_registration_form_rejects_missing_resume(
+    registration_page,
+    valid_registration,
+    tmp_path,
+):
+    """Verify that a missing resume prevents form completion."""
+
+    registration = valid_registration.copy()
+    registration["gender"] = "Male"
+    registration["country"] = "India"
+    registration["skills"] = ["Python"]
+    registration["terms"] = True
+    registration["resume"] = str(tmp_path / "missing.pdf")
+
+    handler = FormHandler(registration_page)
+
+    with pytest.raises(ValueError, match="does not exist"):
+        handler.fill_registration_form(registration)
+
+    # Verify that no file was selected.
+    assert registration_page.locator("#resume").input_value() == ""
