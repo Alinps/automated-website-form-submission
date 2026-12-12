@@ -171,3 +171,99 @@ def test_submission_verifier_rejects_invalid_timeout(
 
     with pytest.raises(ValueError, match="greater than zero"):
         SubmissionVerifier(registration_page, timeout_ms=timeout_ms)
+
+
+#==========================================
+# Reject duplicate submission attempts
+#==========================================
+def test_submit_form_rejects_duplicate_attempts(registration_page):
+    """Verify that the same verifier cannot submit twice."""
+
+    verifier = SubmissionVerifier(registration_page)
+
+    verifier.submit_form()
+
+    with pytest.raises(
+        SubmissionError,
+        match="already been attempted",
+    ):
+        verifier.submit_form()
+#===============================================
+# Reject verification before submission
+#===============================================
+def test_verify_success_rejects_unsubmitted_registration(
+    registration_page,
+):
+    """Verify that confirmation cannot be checked before submission."""
+
+    verifier = SubmissionVerifier(registration_page)
+
+    with pytest.raises(
+        SubmissionError,
+        match="has not been submitted",
+    ):
+        verifier.verify_success("REG001")
+
+
+#===================================================
+# Reject success while the form remains visible
+#===================================================
+
+def test_verify_success_rejects_visible_registration_form(
+    registration_page,
+):
+    """Verify that a visible form invalidates the success state."""
+
+    verifier = SubmissionVerifier(registration_page)
+
+    # Attempt submission. Native HTML validation prevents the
+    # incomplete form from being submitted.
+    verifier.submit_form()
+
+    # Simulate an inconsistent website response:
+    # success message appears, but the form remains visible.
+    registration_page.locator("#successMessage").evaluate(
+        """
+        element => {
+            element.hidden = false;
+        }
+        """
+    )
+
+    registration_page.locator("#confirmationText").evaluate(
+        """
+        element => {
+            element.textContent =
+                "Registration ID: REG001. Thank you, John Smith.";
+        }
+        """
+    )
+
+    with pytest.raises(
+        SubmissionError,
+        match="still visible",
+    ):
+        verifier.verify_success("REG001")
+
+
+
+#====================================================
+# Update the existing missing-confirmation test
+#====================================================
+def test_verify_success_rejects_missing_confirmation(
+    registration_page,
+):
+    """Verify that missing confirmation results in an error."""
+
+    verifier = SubmissionVerifier(
+        registration_page,
+        timeout_ms=500,
+    )
+
+    verifier.submit_form()
+
+    with pytest.raises(
+        SubmissionError,
+        match="could not be verified",
+    ):
+        verifier.verify_success("REG001")

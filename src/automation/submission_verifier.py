@@ -23,14 +23,27 @@ class SubmissionVerifier:
 
         self.page = page
         self.timeout_ms = timeout_ms
+        self._submission_attempted = False
+        self._submission_verified = False
 
     def submit_form(self) -> None:
         """
-        Click the registration submit button.
+        Click the registration submit button once.
 
         Raises:
-            SubmissionError: If the button cannot be located or clicked.
+            SubmissionError: If submission was already attempted or
+                the browser interaction fails.
         """
+        if self._submission_attempted:
+            raise SubmissionError(
+                "Registration submission has already been attempted."
+            )
+
+        # Mark the attempt before interacting with the browser.
+        # If the click times out, its outcome may be uncertain.
+        # Preventing another attempt avoids accidental duplicates.
+        self._submission_attempted = True
+
         try:
             submit_button = self.page.get_by_role(
                 "button",
@@ -67,6 +80,11 @@ class SubmissionVerifier:
                 "Expected registration ID must be a non-empty string."
             )
 
+        if not self._submission_attempted:
+            raise SubmissionError(
+                "Registration has not been submitted."
+            )
+
         try:
             success_message = self.page.locator("#successMessage")
             confirmation_text = self.page.locator("#confirmationText")
@@ -92,6 +110,8 @@ class SubmissionVerifier:
                 raise SubmissionError(
                     "Registration form is still visible after submission."
                 )
+
+            self._submission_verified = True
 
             return message
 
