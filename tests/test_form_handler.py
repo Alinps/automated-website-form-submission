@@ -82,11 +82,13 @@ def valid_registration():
         "phone": "9876543210",
         "dob": "1998-05-15",
         "address": "Kochi Kerala",
+        "gender": "Male",
+        "country": "India",
     }
 
 
 def test_fill_text_fields_successfully(registration_page,valid_registration,):
-    
+
     handler = FormHandler(registration_page)
 
     handler.fill_text_fields(valid_registration)
@@ -145,3 +147,100 @@ def test_fill_text_fields_rejects_invalid_values(
 
     with pytest.raises(ValueError, match="full_name"):
         handler.fill_text_fields(registration)
+
+
+#==============================
+# radio-button test
+#=============================
+
+
+@pytest.mark.parametrize(
+    "gender",
+    ["Male", "Female", "Other"],
+)
+def test_select_gender_successfully(registration_page, gender):
+    handler = FormHandler(registration_page)
+
+    handler.select_gender(gender)
+
+    assert (
+        registration_page.get_by_label(
+            gender,
+            exact=True,
+        ).is_checked()
+    )
+
+
+@pytest.mark.parametrize(
+    "gender",
+    ["Unknown", "", "male", None, 123],
+)
+def test_select_gender_rejects_unsupported_values(
+    registration_page,
+    gender,
+):
+    handler = FormHandler(registration_page)
+
+    with pytest.raises(ValueError, match="Unsupported gender"):
+        handler.select_gender(gender)
+
+
+def test_selecting_another_gender_unchecks_previous(
+    registration_page,
+):
+    handler = FormHandler(registration_page)
+
+    handler.select_gender("Male")
+    handler.select_gender("Female")
+
+    assert not registration_page.get_by_label(
+        "Male",
+        exact=True,
+    ).is_checked()
+
+    assert registration_page.get_by_label(
+        "Female",
+        exact=True,
+    ).is_checked()
+
+#=========================
+# drop-down test
+#=========================
+
+
+@pytest.mark.parametrize(
+    "country",
+    [
+        "India",
+        "Germany",
+        "United States",
+        "United Kingdom",
+        "Canada",
+    ],
+)
+def test_select_country_successfully(registration_page, country):
+    handler = FormHandler(registration_page)
+
+    handler.select_country(country)
+
+    assert (
+        registration_page.get_by_label(
+            "Country",
+            exact=True,
+        ).input_value()
+        == country
+    )
+
+
+@pytest.mark.parametrize(
+    "country",
+    ["Australia", "France", "", "india", None, 123],
+)
+def test_select_country_rejects_unsupported_values(
+    registration_page,
+    country,
+):
+    handler = FormHandler(registration_page)
+
+    with pytest.raises(ValueError, match="Unsupported country"):
+        handler.select_country(country)
